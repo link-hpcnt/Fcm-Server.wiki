@@ -37,14 +37,14 @@ Fcm이 기존 http api에서 http vi api로 넘어오면서 바뀐 부분이 있
 
 `Authorization: Bearer <valid Oauth 2.0 token>`
 
-원래는 key로 매칭되던게 Bearer로 바뀌고 유효한 토큰을 넣어주면 된다.
+원래는 key로 매칭되던게 Bearer로 바뀌고 유효한 토큰값을 넣어주면 된다.
 
 
 * Payload 형식 개선
 
 중복 코드를 제거하여 플랫폼별 타켓팅이 더 쉽게 가능하게 개선되었다.
 
-`{
+```{
   "message": {
     "topic": "news",
     "notification": {
@@ -63,4 +63,52 @@ Fcm이 기존 http api에서 http vi api로 넘어오면서 바뀐 부분이 있
       "category": "NEW_MESSAGE_CATEGORY"
     }
   }
-}`
+}
+```
+
+같은 메세지 내용을 담고 있어도 android와 ios 따로 json을 만들어주던것을 없애고 한번에 타켓팅이 되게끔 만들어졌다. 그리고 topic이 to를 대체하게 되었다.
+
+
+---
+##### 
+
+
+### Json 형태의 Push Message 만들기
+
+push에 담을 내용과 함께 token값과 기기별 설정값을 custom해서 주입해준다.
+```
+data class FcmEvent(
+        val name: String,
+        val data: Any?,
+        val notification: Notification?,
+        val android: AndroidConfig?,
+        val apns: ApnsConfig?,
+        val token: String
+)
+
+data class Notification(
+        val title: String? = null,
+        val body: String? = null
+)
+```
+
+### 푸쉬를 보내기 위한 Builder 설정
+
+Spring 5에는 RestTemplate보다 reactive하게 http request를 가능하게 해주는 WebClient
+
+필요한 dependency와 설명은 [http://www.baeldung.com/spring-5-webclient](http://www.baeldung.com/spring-5-webclient)를 참고.
+
+
+
+```
+val webClient : WebClient = WebClient.create()
+val response: Mono<String.Companion> = webClient.post()
+    .uri(FCM_API_URL)
+    .body(BodyInserters.fromObject(makeJsonObject(fcmRequest)))
+    .header("Authorization", "Bearer $FCM_SERVER_KEY","Content-Type" ,MediaType.APPLICATION_JSON_VALUE)
+    .retrieve()
+    .bodyToMono(String.javaClass)
+response.subscribe(){
+            it -> log.debug("FCM PUSH RESPONSE IS : ", it)
+     }
+```
