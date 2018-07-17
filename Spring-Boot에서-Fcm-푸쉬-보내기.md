@@ -79,7 +79,6 @@ Fcm이 기존 http api에서 http vi api로 넘어오면서 바뀐 부분이 있
 
 
 ---
-##### 
 
 
 ### Json 형태의 Push Message 만들기
@@ -127,4 +126,9 @@ response.subscribe(){
      }
 ```
 
-### 테스트
+### 부족한 내용
+
+1. refresh token 
+2. 전체적인 흐름에 대한것
+3. test
+4. push 실제로 해본것에 대한(클라우드 콘솔로 테스트 해볼까) 과정 설명
