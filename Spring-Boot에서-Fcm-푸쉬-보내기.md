@@ -1,5 +1,10 @@
 ## Spring Boot에서 Fcm 푸쉬 보내기
 
+### Fcm
+Server 와 Client app 간에 푸쉬 메시지를 보낼 수 있는 서비스로 **Firebase Cloud Messaging**의 줄임말이다.
+
+Gcm의 확장판으로 android, ios, mobile web 등 다양한 플랫폼을 커버할 수 있다.
+
 ### Firebase Console에서 프로젝트 등록
 
 https://console.firebase.google.com/?hl=ko 프로젝트 추가를 통해 등록
@@ -7,20 +12,24 @@ https://console.firebase.google.com/?hl=ko 프로젝트 추가를 통해 등록
 
 ### Push를 위한 준비
 
-Fcm 서버를 통해 푸쉬를 보내기 위해선 다음과 같은 프로퍼티들을 필요로 한다.
+Fcm 서버를 통해 푸쉬를 보내기 위해선 다음과 같은 값들을 필요로 한다.
 
+#### _Checklist_
 * Server key(Api key)
 * Sender id
-* Token
+* Registration token
+* Api Url
+
 
 그중 server key와 sender id는 `프로젝트 설정`으로 들어가 `클라우드 메시징` 탭을 확인하면 볼 수 있다.
 
 ![](https://files.readme.io/ba85d55-fcm2.jpeg)
 
-Token이 필요한 이유
+
+##### Registration token
+
 > On initial startup of your app, the FCM SDK generates a registration token for the client app instance. If you want to target single devices or create device groups, you'll need to access this token.
 
-즉 토큰은 각각의 기기에 접근하기 위한 유통기한이 있는 허락표시다.
 
 
 ### HTTP v1 API로 이전하면서 새로워진것
@@ -33,7 +42,7 @@ Fcm이 기존 http api에서 http vi api로 넘어오면서 바뀐 부분이 있
 `POST https://fcm.googleapis.com/v1/projects/myproject-b5ae1/messages:send`
 
 
-* 전송 Authorization 형식 변화
+* 전송시 Authorization 형식 변화
 
 `Authorization: Bearer <valid Oauth 2.0 token>`
 
@@ -75,7 +84,8 @@ Fcm이 기존 http api에서 http vi api로 넘어오면서 바뀐 부분이 있
 
 ### Json 형태의 Push Message 만들기
 
-push에 담을 내용과 함께 token값과 기기별 설정값을 custom해서 주입해준다.
+push에 담을 내용과 함께 token값과 기기별 설정값을 customize해서 주입해준다.
+
 ```
 data class FcmEvent(
         val name: String,
@@ -92,13 +102,17 @@ data class Notification(
 )
 ```
 
-### 푸쉬를 보내기 위한 Builder 설정
+### 푸쉬를 보내기 위한 WebClient
 
-Spring 5에는 RestTemplate보다 reactive하게 http request를 가능하게 해주는 WebClient
+Spring 5에는 RestTemplate보다 reactive하게 http request를 가능하게 해주는 WebClient가 있다.
 
 필요한 dependency와 설명은 [http://www.baeldung.com/spring-5-webclient](http://www.baeldung.com/spring-5-webclient)를 참고.
 
+mono와 flux는 둘 다 퍼블리셔로 차이점은 한건의 데이터를 처리할지 여러건을 처리 할지에 따라 다르게 쓰인다.
 
+mono가 데이터 한건을 처리해서 만약 잘 처리가 되었다면 원하는 데이터를 Subscriber에게 전달할 것이고, 문제가 생기면 에러를 보내준다.
+
+WebClient를 통해 Fcm Server에게 요청을 보내면 서버에서 토큰 유효성 검사를 한 후 succeed/fail 응답을 보내준다.
 
 ```
 val webClient : WebClient = WebClient.create()
@@ -112,3 +126,5 @@ response.subscribe(){
             it -> log.debug("FCM PUSH RESPONSE IS : ", it)
      }
 ```
+
+### 테스트
