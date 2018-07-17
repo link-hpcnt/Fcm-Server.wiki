@@ -27,9 +27,11 @@ Token이 필요한 이유
 
 Fcm이 기존 http api에서 http vi api로 넘어오면서 바뀐 부분이 있다.
 
+
 * 엔드 포인트 URL 업데이트 (경로에 v1 추가)
 
 `POST https://fcm.googleapis.com/v1/projects/myproject-b5ae1/messages:send`
+
 
 * 전송 Authorization 형식 변화
 
@@ -37,4 +39,28 @@ Fcm이 기존 http api에서 http vi api로 넘어오면서 바뀐 부분이 있
 
 원래는 key로 매칭되던게 Bearer로 바뀌고 유효한 토큰을 넣어주면 된다.
 
+
 * Payload 형식 개선
+
+중복 코드를 제거하여 플랫폼별 타켓팅이 더 쉽게 가능하게 개선되었다.
+
+`{
+  "message": {
+    "topic": "news",
+    "notification": {
+      "title": "Breaking News",
+      "body": "New news story available."
+    },
+    "data": {
+      "story_id": "story_12345"
+    }
+    "android": {
+      "notification": {
+        "click_action": "TOP_STORY_ACTIVITY"
+      }
+    },
+    "aps": {
+      "category": "NEW_MESSAGE_CATEGORY"
+    }
+  }
+}`
